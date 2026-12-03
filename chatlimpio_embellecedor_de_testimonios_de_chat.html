@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatLimpio — Estudio Editorial de Testimonios</title>
+
+  <!-- Google Fonts: Instrument Serif (editorial), Plus Jakarta Sans (UI), JetBrains Mono (medidas/atajos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F4F2EC',
+            ink: '#141413',
+            stone: '#6B6860',
+            line: '#E2DFD7',
+            forest: '#0F6B5B',
+            charcoal: '#2C2B28',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --paper: #F4F2EC;
+      --surface: #FFFFFF;
+      --line: #E2DFD7;
+      --ink: #141413;
+      --stone: #6B6860;
+      --forest: #0F6B5B;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Mesa de estudio con patrón sutil de cuadrícula de puntos (dot grid) */
+    .studio-desk {
+      background-color: #EFECE4;
+      background-image: radial-gradient(#C8C3B8 1.15px, transparent 1.15px);
+      background-size: 18px 18px;
+    }
+
+    /* Evitar scroll accidental al dibujar censuras en pantallas táctiles */
+    #preview-canvas {
+      touch-action: none;
+    }
+
+    /* Sliders editoriales minimalistas */
+    input[type='range'].swiss-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range'].swiss-range::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #E2DFD7;
+    }
+    input[type='range'].swiss-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #141413;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.25);
+      margin-top: -6px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type='range'].swiss-range::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0F6B5B;
+    }
+    input[type='range'].swiss-range::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #E2DFD7;
+    }
+    input[type='range'].swiss-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #141413;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.25);
+    }
+
+    /* Scrollbar discreta para el panel derecho */
+    .editorial-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .editorial-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb {
+      background: #D6D2C7;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-paper text-ink antialiased selection:bg-forest/15 selection:text-forest">
+
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-line">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Identidad Editorial -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2.5 min-w-0">
+          <span class="font-serif text-2xl sm:text-[26px] tracking-tight text-ink leading-none">ChatLimpio</span>
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-forest/10 text-forest border border-forest/20 whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-forest"></span>
+            Edición Estudio · 100% Local
+          </span>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas de exportación en barra superior -->
+      <div class="flex items-center gap-2">
+        <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-paper border border-line text-[11px] font-mono text-stone">
+          Pegar captura: <kbd class="font-semibold text-ink">Ctrl+V</kbd>
+        </span>
+
+        <button id="header-btn-copy" type="button" disabled class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white hover:bg-paper border border-line disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <svg class="w-3.5 h-3.5 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Copiar imagen</span>
+        </button>
+
+        <button id="header-btn-download" type="button" disabled class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-ink hover:bg-charcoal disabled:opacity-40 disabled:cursor-not-allowed transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Descargar PNG (HD)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== VISTA 1: CARGA INICIAL ==================== -->
+    <section id="upload-view" class="max-w-3xl mx-auto py-4 sm:py-10 space-y-8">
+      <div class="text-center space-y-3">
+        <p class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-forest">
+          <span>Estudio Editorial</span>
+          <span>·</span>
+          <span>Sin servidores</span>
+        </p>
+        <h1 class="font-serif text-4xl sm:text-5xl text-ink leading-[1.08] tracking-tight">
+          Testimonios de chat impecables, <span class="italic text-forest">privacidad intacta.</span>
+        </h1>
+        <p class="text-sm sm:text-base text-stone max-w-xl mx-auto leading-relaxed">
+          Oculta nombres, fotos y teléfonos arrastrando sobre la captura. Compón una tarjeta editorial lista para historias o anuncios en segundos.
+        </p>
+      </div>
+
+      <!-- Tarjeta de carga -->
+      <div class="rounded-2xl bg-white border border-line p-6 sm:p-8 shadow-sm space-y-6">
+        <div id="drop-zone" class="rounded-xl border border-dashed border-[#C7C2B6] hover:border-forest bg-paper/60 hover:bg-forest/[0.03] p-8 sm:p-12 text-center transition cursor-pointer group">
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+
+          <div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-white border border-line text-ink flex items-center justify-center shadow-sm group-hover:border-forest group-hover:text-forest transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+
+          <h2 class="text-base sm:text-lg font-semibold text-ink mb-1">Sube o pega tu captura de WhatsApp / Instagram</h2>
+          <p class="text-xs sm:text-sm text-stone mb-5">
+            Arrastra una imagen aquí, pulsa el botón o presiona
+            <kbd class="px-1.5 py-0.5 rounded bg-white border border-line font-mono text-[11px] text-ink">Ctrl+V</kbd>
+            en cualquier momento.
+          </p>
+
+          <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-ink group-hover:bg-charcoal text-white text-sm font-semibold transition">
+            Elegir captura
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-stone">
+          <div class="h-px flex-1 bg-line"></div>
+          <span>o prueba el estudio al instante</span>
+          <div class="h-px flex-1 bg-line"></div>
+        </div>
+
+        <div class="flex justify-center">
+          <button id="btn-demo-chat" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-paper hover:bg-[#EAE6DC] text-ink border border-line text-sm font-semibold transition active:scale-[0.99]">
+            <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Probar con chat de ejemplo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: ESTUDIO INTERACTIVO ==================== -->
+    <section id="editor-view" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA/CENTRO: MESA DE ESTUDIO + LIENZO -->
+      <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+
+        <!-- Barra informativa superior del lienzo -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-line px-4 py-3">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm text-ink">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-forest/10 text-forest shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </span>
+            <span><strong>Arrastra sobre el chat</strong> para censurar nombres, números o fotos</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <!-- Dimensiones finales de salida HD -->
+            <span id="output-dimensions" class="px-2.5 py-1 rounded-lg bg-paper border border-line font-mono text-[11px] font-medium text-stone tabular-nums">
+              0 × 0 px
+            </span>
+            <button id="btn-change-image" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-ink bg-paper hover:bg-[#EAE6DC] border border-line transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              Cambiar captura
+            </button>
+          </div>
+        </div>
+
+        <!-- Mesa de estudio (dot grid) con el Canvas interactivo -->
+        <div class="studio-desk rounded-2xl border border-line p-4 sm:p-7 flex items-center justify-center min-h-[380px] sm:min-h-[540px] overflow-hidden">
+          <canvas id="preview-canvas" class="max-w-full max-h-[68vh] rounded-lg cursor-crosshair shadow-md"></canvas>
+        </div>
+
+        <!-- Botones principales de exportación debajo del lienzo (cómodos en móvil y escritorio) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-download-png" type="button" class="py-3.5 px-5 rounded-xl bg-ink hover:bg-charcoal text-white font-semibold text-sm transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Descargar PNG (HD)</span>
+          </button>
+
+          <button id="btn-copy-png" type="button" class="py-3.5 px-5 rounded-xl bg-white hover:bg-paper text-ink border border-line font-semibold text-sm transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span>Copiar imagen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: PANEL DE CONTROLES COMPACTO -->
+      <aside class="lg:col-span-5 xl:col-span-4 rounded-2xl bg-white border border-line p-5 space-y-6 lg:max-h-[82vh] lg:overflow-y-auto editorial-scroll">
+
+        <!-- 1. PRIVACIDAD / CENSURA -->
+        <div class="space-y-3.5 pb-5 border-b border-line">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone">01 · Privacidad</h2>
+            <span id="censor-count-badge" class="font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-forest/10 text-forest border border-forest/20">
+              0 zonas
+            </span>
+          </div>
+
+          <!-- 3 modos de censura -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-censor-mode="blur" class="censor-mode-btn py-2 px-2 rounded-xl text-xs font-semibold border border-forest bg-forest text-white transition">
+              Difuminar
+            </button>
+            <button type="button" data-censor-mode="pixelate" class="censor-mode-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition">
+              Pixelar
+            </button>
+            <button type="button" data-censor-mode="solid" class="censor-mode-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition">
+              Tachar
+            </button>
+          </div>
+
+          <!-- Intensidad de difuminado / tamaño de píxel -->
+          <div id="intensity-control-wrap" class="space-y-1.5 pt-0.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-ink font-medium">Intensidad</span>
+              <span id="val-intensity" class="font-mono text-[11px] text-stone tabular-nums">60%</span>
+            </div>
+            <input id="slider-intensity" type="range" min="15" max="100" value="60" class="swiss-range w-full" />
+          </div>
+
+          <!-- Deshacer (Ctrl+Z) y Limpiar -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button id="btn-undo-censor" type="button" disabled class="py-2 px-3 rounded-xl text-xs font-semibold bg-paper hover:bg-[#EAE6DC] disabled:opacity-40 disabled:cursor-not-allowed text-ink border border-line transition flex items-center justify-center gap-1.5">
+              <span>Deshacer</span>
+              <kbd class="font-mono text-[10px] text-stone">Ctrl+Z</kbd>
+            </button>
+            <button id="btn-clear-censors" type="button" disabled class="py-2 px-3 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-rose-700 border border-line hover:border-rose-200 transition">
+              Limpiar censuras
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. FORMATO DE SALIDA -->
+        <div class="space-y-3 pb-5 border-b border-line">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone">02 · Formato</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ratio="auto" class="ratio-btn py-2 px-2 rounded-xl text-xs font-semibold border border-forest bg-forest text-white transition">
+              Automático
+            </button>
+            <button type="button" data-ratio="1:1" class="ratio-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition">
+              Cuadrado 1:1
+            </button>
+            <button type="button" data-ratio="9:16" class="ratio-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition">
+              Historia 9:16
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. FONDOS EDITORIALES -->
+        <div class="space-y-3 pb-5 border-b border-line">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone">03 · Fondo</h2>
+            <label for="input-custom-bg" class="inline-flex items-center gap-1.5 text-xs font-medium text-forest cursor-pointer hover:underline">
+              <span>Color propio</span>
+              <input id="input-custom-bg" type="color" value="#EAE3D2" class="w-5 h-5 rounded border border-line bg-transparent cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2.5">
+            <button type="button" data-bg="arena" title="Arena Cálida" class="bg-swatch h-10 rounded-xl border border-black/10 ring-2 ring-forest ring-offset-2 ring-offset-white transition-transform hover:scale-105" style="background: #EAE3D2;"></button>
+            <button type="button" data-bg="salvia" title="Salvia Suave" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: #DCE5DC;"></button>
+            <button type="button" data-bg="carbon" title="Carbón Estudio" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: #1C1C1B;"></button>
+            <button type="button" data-bg="crema" title="Crema Papel" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: #FAF7F0;"></button>
+            <button type="button" data-bg="amanecer" title="Degradado Amanecer" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: linear-gradient(135deg, #F6D365, #FDA085);"></button>
+            <button type="button" data-bg="terracota" title="Terracota Suave" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: linear-gradient(135deg, #D98A6C, #B85D43);"></button>
+            <button type="button" data-bg="grafito" title="Grafito Degradado" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: linear-gradient(135deg, #2E3033, #141413);"></button>
+            <button type="button" data-bg="bosque" title="Verde Bosque" class="bg-swatch h-10 rounded-xl border border-black/10 transition-transform hover:scale-105" style="background: linear-gradient(135deg, #0F6B5B, #094036);"></button>
+          </div>
+        </div>
+
+        <!-- 4. ESTILO DE LA CAPTURA -->
+        <div class="space-y-4 pb-5 border-b border-line">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone">04 · Composición</h2>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-ink font-medium">Margen (padding)</span>
+              <span id="val-padding" class="font-mono text-[11px] text-stone tabular-nums">56 px</span>
+            </div>
+            <input id="slider-padding" type="range" min="20" max="110" value="56" class="swiss-range w-full" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-ink font-medium">Redondeo de captura</span>
+              <span id="val-radius" class="font-mono text-[11px] text-stone tabular-nums">16 px</span>
+            </div>
+            <input id="slider-radius" type="range" min="0" max="36" value="16" class="swiss-range w-full" />
+          </div>
+
+          <label for="toggle-shadow" class="flex items-center justify-between cursor-pointer select-none pt-1">
+            <span class="text-xs font-medium text-ink">Sombra editorial</span>
+            <input id="toggle-shadow" type="checkbox" checked class="w-4 h-4 rounded accent-forest cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- 5. TEXTOS EDITORIALES OPCIONALES -->
+        <div class="space-y-3.5">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone">05 · Textos opcionales</h2>
+
+          <div class="space-y-1.5">
+            <label for="input-header-text" class="block text-xs font-medium text-ink">Etiqueta superior</label>
+            <input id="input-header-text" type="text" value="TESTIMONIO VERIFICADO" maxlength="44" placeholder="Ej. TESTIMONIO VERIFICADO" class="w-full px-3 py-2 text-xs rounded-xl bg-paper/60 border border-line text-ink focus:bg-white focus:border-forest outline-none transition" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-watermark-text" class="block text-xs font-medium text-ink">Firma discreta</label>
+            <input id="input-watermark-text" type="text" value="@tumarca" maxlength="36" placeholder="Ej. @tumarca" class="w-full px-3 py-2 text-xs rounded-xl bg-paper/60 border border-line text-ink focus:bg-white focus:border-forest outline-none transition" />
+          </div>
+        </div>
+
+      </aside>
+    </section>
+  </main>
+
+  <!-- ==================== PIE DE PÁGINA ==================== -->
+  <footer class="border-t border-line bg-white/70 py-4 px-4 text-center">
+    <p class="text-xs text-stone">
+      Tus capturas nunca salen de tu navegador · Procesamiento 100% local · Atajos:
+      <span class="font-mono text-ink">Ctrl+V</span> pegar,
+      <span class="font-mono text-ink">Ctrl+Z</span> deshacer
+    </p>
+  </footer>
+
+  <!-- ==================== TOAST DE NOTIFICACIONES ==================== -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ==================== LÓGICA DE CHATLIMPIO ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+       * 1. FONDOS CURADOS Y ESTADO CENTRAL
+       * ------------------------------------------------------------------ */
+      const BG_PRESETS = {
+        arena: { type: 'solid', color: '#EAE3D2', textColor: '#141413' },
+        salvia: { type: 'solid', color: '#DCE5DC', textColor: '#141413' },
+        carbon: { type: 'solid', color: '#1C1C1B', textColor: '#F4F2EC' },
+        crema: { type: 'solid', color: '#FAF7F0', textColor: '#141413' },
+        amanecer: { type: 'gradient', colors: ['#F6D365', '#FDA085'], textColor: '#141413' },
+        terracota: { type: 'gradient', colors: ['#D98A6C', '#B85D43'], textColor: '#FFFFFF' },
+        grafito: { type: 'gradient', colors: ['#2E3033', '#141413'], textColor: '#F4F2EC' },
+        bosque: { type: 'gradient', colors: ['#0F6B5B', '#094036'], textColor: '#FFFFFF' },
+      };
+
+      const state = {
+        img: null,
+        imgW: 0,
+        imgH: 0,
+        censors: [], // { x, y, w, h, mode, intensity } en píxeles naturales de la imagen
+        censorMode: 'blur', // 'blur' | 'pixelate' | 'solid'
+        censorIntensity: 60, // 15 a 100
+        bgMode: 'preset', // 'preset' | 'custom'
+        bgPreset: 'arena',
+        bgCustomColor: '#EAE3D2',
+        ratio: 'auto', // 'auto' | '1:1' | '9:16'
+        padding: 56,
+        radius: 16,
+        shadow: true,
+        headerText: 'TESTIMONIO VERIFICADO',
+        watermarkText: '@tumarca',
+
+        // Estado del puntero
+        isDrawing: false,
+        activePointerId: null,
+        dragStart: null,
+        dragCurrent: null,
+        lastImgRect: { x: 0, y: 0, w: 0, h: 0 },
+      };
+
+      /* ------------------------------------------------------------------
+       * 2. REFERENCIAS AL DOM
+       * ------------------------------------------------------------------ */
+      const els = {
+        uploadView: document.getElementById('upload-view'),
+        editorView: document.getElementById('editor-view'),
+        dropZone: document.getElementById('drop-zone'),
+        fileInput: document.getElementById('file-input'),
+        btnDemoChat: document.getElementById('btn-demo-chat'),
+        btnChangeImage: document.getElementById('btn-change-image'),
+
+        headerBtnCopy: document.getElementById('header-btn-copy'),
+        headerBtnDownload: document.getElementById('header-btn-download'),
+        btnDownloadPng: document.getElementById('btn-download-png'),
+        btnCopyPng: document.getElementById('btn-copy-png'),
+
+        previewCanvas: document.getElementById('preview-canvas'),
+        outputDimensions: document.getElementById('output-dimensions'),
+
+        censorCountBadge: document.getElementById('censor-count-badge'),
+        censorModeBtns: document.querySelectorAll('.censor-mode-btn'),
+        intensityControlWrap: document.getElementById('intensity-control-wrap'),
+        sliderIntensity: document.getElementById('slider-intensity'),
+        valIntensity: document.getElementById('val-intensity'),
+        btnUndoCensor: document.getElementById('btn-undo-censor'),
+        btnClearCensors: document.getElementById('btn-clear-censors'),
+
+        ratioBtns: document.querySelectorAll('.ratio-btn'),
+        bgSwatches: document.querySelectorAll('.bg-swatch'),
+        inputCustomBg: document.getElementById('input-custom-bg'),
+
+        sliderPadding: document.getElementById('slider-padding'),
+        valPadding: document.getElementById('val-padding'),
+        sliderRadius: document.getElementById('slider-radius'),
+        valRadius: document.getElementById('val-radius'),
+        toggleShadow: document.getElementById('toggle-shadow'),
+
+        inputHeaderText: document.getElementById('input-header-text'),
+        inputWatermarkText: document.getElementById('input-watermark-text'),
+
+        toastBox: document.getElementById('toast-box'),
+      };
+
+      /* ------------------------------------------------------------------
+       * 3. UTILIDADES Y TOASTS
+       * ------------------------------------------------------------------ */
+      function showToast(message, type = 'info') {
+        const styles = {
+          info: 'bg-ink text-white border-ink',
+          success: 'bg-forest text-white border-forest',
+          error: 'bg-rose-700 text-white border-rose-700',
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+        el.textContent = message;
+        els.toastBox.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          el.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, 3000);
+      }
+
+      function isColorLight(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16) || 0;
+        const g = parseInt(clean.substring(2, 4), 16) || 0;
+        const b = parseInt(clean.substring(4, 6), 16) || 0;
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return luminance > 0.62;
+      }
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      /* ------------------------------------------------------------------
+       * 4. GENERADOR DE CHAT DE EJEMPLO ESTILO WHATSAPP (EN CANVAS)
+       * ------------------------------------------------------------------ */
+      function generateDemoWhatsAppImage() {
+        const w = 720;
+        const h = 640;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+
+        // Fondo WhatsApp claro moderno
+        ctx.fillStyle = '#EFEAE2';
+        ctx.fillRect(0, 0, w, h);
+
+        // Patrón sutil
+        ctx.fillStyle = 'rgba(0,0,0,0.03)';
+        for (let y = 100; y < h; y += 36) {
+          for (let x = 22; x < w; x += 36) {
+            ctx.beginPath();
+            ctx.arc(x, y, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Barra superior de contacto
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, 92);
+        ctx.fillStyle = '#E2DFD7';
+        ctx.fillRect(0, 91, w, 1);
+
+        // Flecha volver
+        ctx.strokeStyle = '#54656F';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(34, 46);
+        ctx.lineTo(22, 46);
+        ctx.lineTo(29, 39);
+        ctx.moveTo(22, 46);
+        ctx.lineTo(29, 53);
+        ctx.stroke();
+
+        // Avatar
+        ctx.fillStyle = '#0F6B5B';
+        ctx.beginPath();
+        ctx.arc(80, 46, 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CM', 80, 47);
+
+        // Nombre y número visible (ideal para probar la censura)
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#111B21';
+        ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Camila Mendoza · +51 984 321 650', 120, 43);
+
+        ctx.fillStyle = '#667781';
+        ctx.font = '400 14px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('en línea', 120, 67);
+
+        // Etiqueta HOY
+        drawRoundedRectPath(ctx, w / 2 - 42, 114, 84, 28, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.fillStyle = '#54656F';
+        ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('HOY', w / 2, 132);
+
+        function drawBubble({ isMe, x, y, bw, lines, time }) {
+          const lineH = 26;
+          const bh = lines.length * lineH + 38;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.06)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetY = 1;
+          drawRoundedRectPath(ctx, x, y, bw, bh, 12);
+          ctx.fillStyle = isMe ? '#D9FDD3' : '#FFFFFF';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#111B21';
+          ctx.font = '400 17px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'left';
+          lines.forEach((line, i) => {
+            ctx.fillText(line, x + 18, y + 32 + i * lineH);
+          });
+
+          ctx.fillStyle = '#667781';
+          ctx.font = '400 12px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(isMe ? `${time} ✓✓` : time, x + bw - 14, y + bh - 10);
+          return y + bh + 16;
+        }
+
+        let curY = 164;
+        curY = drawBubble({
+          isMe: false,
+          x: 28,
+          y: curY,
+          bw: 520,
+          lines: [
+            '¡Hola! Ya recibí mi pedido hoy por la mañana 📦',
+            'La calidad superó por completo lo que esperaba,',
+            'hasta el empaque llegó impecable.',
+          ],
+          time: '11:18 a. m.',
+        });
+
+        curY = drawBubble({
+          isMe: true,
+          x: w - 410 - 28,
+          y: curY,
+          bw: 410,
+          lines: [
+            '¡Qué gusto leer eso, Camila! 🙌',
+            'Cualquier detalle que necesites nos avisas.',
+          ],
+          time: '11:20 a. m.',
+        });
+
+        drawBubble({
+          isMe: false,
+          x: 28,
+          y: curY,
+          bw: 500,
+          lines: [
+            'Súper recomendados, ya les pasé tu contacto',
+            'en el grupo de la oficina para que pidan también ✨',
+          ],
+          time: '11:21 a. m.',
+        });
+
+        const img = new Image();
+        img.onload = () => {
+          loadImageIntoEditor(img);
+          showToast('Chat de ejemplo cargado. Arrastra sobre el nombre o número para censurarlo.', 'success');
+        };
+        img.src = c.toDataURL('image/png');
+      }
+
+      /* ------------------------------------------------------------------
+       * 5. CARGA DE IMAGEN (ARCHIVO, DRAG & DROP Y CTRL+V)
+       * ------------------------------------------------------------------ */
+      function handleFileUpload(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Sube o pega una imagen válida (PNG, JPG o WEBP).', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            loadImageIntoEditor(img);
+            showToast('Captura lista. Arrastra sobre los datos privados para ocultarlos.', 'success');
+          };
+          img.onerror = () => showToast('No se pudo leer la imagen.', 'error');
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function loadImageIntoEditor(img) {
+        state.img = img;
+        state.imgW = img.naturalWidth || img.width;
+        state.imgH = img.naturalHeight || img.height;
+        state.censors = [];
+        state.isDrawing = false;
+
+        els.uploadView.classList.add('hidden');
+        els.editorView.classList.remove('hidden');
+        els.headerBtnCopy.disabled = false;
+        els.headerBtnDownload.disabled = false;
+        updateCensorButtonsUI();
+        renderPreview();
+      }
+
+      /* ------------------------------------------------------------------
+       * 6. APLICACIÓN DE CENSURAS (BLUR REAL, PIXELADO Y TACHADO)
+       * ------------------------------------------------------------------ */
+      function applyCensorsToSourceImage() {
+        const off = document.createElement('canvas');
+        off.width = state.imgW;
+        off.height = state.imgH;
+        const ctx = off.getContext('2d');
+        ctx.drawImage(state.img, 0, 0, state.imgW, state.imgH);
+
+        state.censors.forEach((rect) => {
+          const rx = Math.max(0, Math.round(rect.x));
+          const ry = Math.max(0, Math.round(rect.y));
+          const rw = Math.min(state.imgW - rx, Math.round(rect.w));
+          const rh = Math.min(state.imgH - ry, Math.round(rect.h));
+          if (rw < 3 || rh < 3) return;
+
+          const intensity = rect.intensity || 60; // 15..100
+
+          if (rect.mode === 'solid') {
+            ctx.save();
+            drawRoundedRectPath(ctx, rx, ry, rw, rh, Math.min(6, rh / 3));
+            ctx.fillStyle = '#141413';
+            ctx.fill();
+            ctx.restore();
+          } else if (rect.mode === 'pixelate') {
+            const minSide = Math.min(state.imgW, state.imgH);
+            const blockSize = Math.max(4, Math.round((minSide * 0.006) + (intensity / 100) * (minSide * 0.028)));
+            const tinyW = Math.max(2, Math.round(rw / blockSize));
+            const tinyH = Math.max(2, Math.round(rh / blockSize));
+
+            const tiny = document.createElement('canvas');
+            tiny.width = tinyW;
+            tiny.height = tinyH;
+            const tCtx = tiny.getContext('2d');
+            tCtx.imageSmoothingEnabled = false;
+            tCtx.drawImage(state.img, rx, ry, rw, rh, 0, 0, tinyW, tinyH);
+
+            ctx.save();
+            drawRoundedRectPath(ctx, rx, ry, rw, rh, 4);
+            ctx.clip();
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tiny, 0, 0, tinyW, tinyH, rx, ry, rw, rh);
+            ctx.restore();
+          } else {
+            // Difuminado real escalado por intensidad
+            const minSide = Math.min(state.imgW, state.imgH);
+            const downFactor = Math.max(4, Math.round((minSide * 0.008) + (intensity / 100) * (minSide * 0.032)));
+            const smallW = Math.max(2, Math.round(rw / downFactor));
+            const smallH = Math.max(2, Math.round(rh / downFactor));
+
+            const small = document.createElement('canvas');
+            small.width = smallW;
+            small.height = smallH;
+            const sCtx = small.getContext('2d');
+            sCtx.imageSmoothingEnabled = true;
+            sCtx.imageSmoothingQuality = 'high';
+            sCtx.drawImage(state.img, rx, ry, rw, rh, 0, 0, smallW, smallH);
+
+            const blurPx = Math.max(2, Math.round((intensity / 100) * 14));
+            ctx.save();
+            drawRoundedRectPath(ctx, rx, ry, rw, rh, 4);
+            ctx.clip();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            if ('filter' in ctx) {
+              ctx.filter = `blur(${blurPx}px)`;
+            }
+            ctx.drawImage(small, 0, 0, smallW, smallH, rx - blurPx, ry - blurPx, rw + blurPx * 2, rh + blurPx * 2);
+            ctx.filter = 'none';
+            ctx.restore();
+          }
+        });
+
+        return off;
+      }
+
+      /* ------------------------------------------------------------------
+       * 7. MOTOR DE COMPOSICIÓN EDITORIAL (VISTA PREVIA 1X Y EXPORT HD 2X)
+       * ------------------------------------------------------------------ */
+      function computeLayoutDimensions(scaleMultiplier) {
+        const basePad = state.padding * scaleMultiplier;
+        const hasHeader = Boolean((state.headerText || '').trim());
+        const hasFooter = Boolean((state.watermarkText || '').trim());
+        const headerSpace = hasHeader ? 44 * scaleMultiplier : 0;
+        const footerSpace = hasFooter ? 34 * scaleMultiplier : 0;
+
+        let canvasW, canvasH, drawImgW, drawImgH;
+
+        if (state.ratio === 'auto') {
+          const maxBaseW = 900 * scaleMultiplier;
+          const fit = Math.min(1, maxBaseW / (state.imgW * scaleMultiplier)) * scaleMultiplier;
+          drawImgW = Math.round(state.imgW * fit);
+          drawImgH = Math.round(state.imgH * fit);
+          canvasW = Math.round(drawImgW + basePad * 2);
+          canvasH = Math.round(drawImgH + basePad * 2 + headerSpace + footerSpace);
+        } else {
+          // 1:1 -> 1080x1080 en HD (2x); 9:16 -> 1080x1920 en HD (2x)
+          canvasW = Math.round(540 * scaleMultiplier);
+          canvasH = state.ratio === '1:1' ? canvasW : Math.round((canvasW * 16) / 9);
+
+          const availW = Math.max(100, canvasW - basePad * 2);
+          const availH = Math.max(100, canvasH - basePad * 2 - headerSpace - footerSpace);
+          const fitScale = Math.min(availW / state.imgW, availH / state.imgH);
+          drawImgW = Math.round(state.imgW * fitScale);
+          drawImgH = Math.round(state.imgH * fitScale);
+        }
+
+        return { canvasW, canvasH, drawImgW, drawImgH, basePad, headerSpace, footerSpace };
+      }
+
+      function computeComposition(targetCanvas, scaleMultiplier = 1, isPreview = false) {
+        if (!state.img) return;
+
+        const { canvasW, canvasH, drawImgW, drawImgH, headerSpace, footerSpace } = computeLayoutDimensions(scaleMultiplier);
+        targetCanvas.width = canvasW;
+        targetCanvas.height = canvasH;
+        const ctx = targetCanvas.getContext('2d');
+
+        // 1. Fondo y contraste automático del texto
+        let textColor = '#141413';
+        if (state.bgMode === 'custom') {
+          ctx.fillStyle = state.bgCustomColor;
+          ctx.fillRect(0, 0, canvasW, canvasH);
+          textColor = isColorLight(state.bgCustomColor) ? '#141413' : '#F4F2EC';
+        } else {
+          const preset = BG_PRESETS[state.bgPreset] || BG_PRESETS.arena;
+          textColor = preset.textColor;
+          if (preset.type === 'solid') {
+            ctx.fillStyle = preset.color;
+          } else {
+            const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
+            const step = 1 / (preset.colors.length - 1);
+            preset.colors.forEach((col, i) => grad.addColorStop(i * step, col));
+            ctx.fillStyle = grad;
+          }
+          ctx.fillRect(0, 0, canvasW, canvasH);
+        }
+
+        // 2. Centrado del bloque editorial
+        const totalContentH = headerSpace + drawImgH;
+        const contentTop = Math.round((canvasH - footerSpace - totalContentH) / 2);
+        const imgX = Math.round((canvasW - drawImgW) / 2);
+        const imgY = Math.round(contentTop + headerSpace);
+
+        if (isPreview) {
+          state.lastImgRect = { x: imgX, y: imgY, w: drawImgW, h: drawImgH };
+          // Actualizar etiqueta de dimensiones HD (2x) en tiempo real
+          const hd = computeLayoutDimensions(2);
+          els.outputDimensions.textContent = `${hd.canvasW} × ${hd.canvasH} px`;
+        }
+
+        // 3. Etiqueta superior editorial
+        const headerLabel = (state.headerText || '').trim();
+        if (headerLabel) {
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `600 ${Math.round(11.5 * scaleMultiplier)}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = textColor;
+          ctx.globalAlpha = 0.78;
+          ctx.fillText(headerLabel.toUpperCase(), canvasW / 2, contentTop + 18 * scaleMultiplier);
+          ctx.restore();
+        }
+
+        // 4. Sombra editorial
+        const radiusPx = state.radius * scaleMultiplier;
+        if (state.shadow) {
+          ctx.save();
+          drawRoundedRectPath(ctx, imgX, imgY, drawImgW, drawImgH, radiusPx);
+          ctx.shadowColor = 'rgba(20, 20, 19, 0.24)';
+          ctx.shadowBlur = 36 * scaleMultiplier;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 16 * scaleMultiplier;
+          ctx.fillStyle = '#000000';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5. Captura con censuras horneadas y redondeo
+        const censoredCanvas = applyCensorsToSourceImage();
+        ctx.save();
+        drawRoundedRectPath(ctx, imgX, imgY, drawImgW, drawImgH, radiusPx);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(censoredCanvas, imgX, imgY, drawImgW, drawImgH);
+        ctx.restore();
+
+        // Borde sutil de 1px para definir la captura sobre fondos claros
+        ctx.save();
+        drawRoundedRectPath(ctx, imgX, imgY, drawImgW, drawImgH, radiusPx);
+        ctx.strokeStyle = textColor === '#141413' ? 'rgba(20, 20, 19, 0.08)' : 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = Math.max(1, scaleMultiplier);
+        ctx.stroke();
+        ctx.restore();
+
+        // 6. Recuadro guía punteado en vivo durante el arrastre
+        if (isPreview && state.isDrawing && state.dragStart && state.dragCurrent) {
+          const rx = Math.min(state.dragStart.x, state.dragCurrent.x);
+          const ry = Math.min(state.dragStart.y, state.dragCurrent.y);
+          const rw = Math.abs(state.dragCurrent.x - state.dragStart.x);
+          const rh = Math.abs(state.dragCurrent.y - state.dragStart.y);
+
+          const scaleX = drawImgW / state.imgW;
+          const scaleY = drawImgH / state.imgH;
+
+          const px = imgX + rx * scaleX;
+          const py = imgY + ry * scaleY;
+          const pw = rw * scaleX;
+          const ph = rh * scaleY;
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 107, 91, 0.20)';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.strokeStyle = '#0F6B5B';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeRect(px, py, pw, ph);
+          ctx.restore();
+        }
+
+        // 7. Firma discreta en la esquina inferior
+        const wm = (state.watermarkText || '').trim();
+        if (wm) {
+          ctx.save();
+          ctx.font = `500 ${Math.round(12.5 * scaleMultiplier)}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = textColor;
+          ctx.globalAlpha = 0.65;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(wm, canvasW - 22 * scaleMultiplier, canvasH - 16 * scaleMultiplier);
+          ctx.restore();
+        }
+      }
+
+      function renderPreview() {
+        computeComposition(els.previewCanvas, 1, true);
+      }
+
+      /* ------------------------------------------------------------------
+       * 8. POINTER EVENTS PARA CENSURA PRECISA EN MOUSE Y MÓVIL
+       * ------------------------------------------------------------------ */
+      function getImageCoordsFromPointer(evt) {
+        const rect = els.previewCanvas.getBoundingClientRect();
+        const canvasX = ((evt.clientX - rect.left) / rect.width) * els.previewCanvas.width;
+        const canvasY = ((evt.clientY - rect.top) / rect.height) * els.previewCanvas.height;
+
+        const { x: imgX, y: imgY, w: imgW, h: imgH } = state.lastImgRect;
+        if (imgW <= 0 || imgH <= 0) return null;
+
+        const clampedX = Math.max(imgX, Math.min(imgX + imgW, canvasX));
+        const clampedY = Math.max(imgY, Math.min(imgY + imgH, canvasY));
+
+        const naturalX = ((clampedX - imgX) / imgW) * state.imgW;
+        const naturalY = ((clampedY - imgY) / imgH) * state.imgH;
+
+        return {
+          x: naturalX,
+          y: naturalY,
+          inside: canvasX >= imgX && canvasX <= imgX + imgW && canvasY >= imgY && canvasY <= imgY + imgH,
+        };
+      }
+
+      function onPointerDown(evt) {
+        if (!state.img || state.isDrawing) return;
+        const pt = getImageCoordsFromPointer(evt);
+        if (!pt || !pt.inside) return;
+
+        evt.preventDefault();
+        state.isDrawing = true;
+        state.activePointerId = evt.pointerId;
+        state.dragStart = { x: pt.x, y: pt.y };
+        state.dragCurrent = { x: pt.x, y: pt.y };
+
+        try {
+          els.previewCanvas.setPointerCapture(evt.pointerId);
+        } catch (_) {}
+
+        renderPreview();
+      }
+
+      function onPointerMove(evt) {
+        if (!state.isDrawing || evt.pointerId !== state.activePointerId) return;
+        evt.preventDefault();
+        const pt = getImageCoordsFromPointer(evt);
+        if (!pt) return;
+        state.dragCurrent = { x: pt.x, y: pt.y };
+        renderPreview();
+      }
+
+      function onPointerUp(evt) {
+        if (!state.isDrawing || evt.pointerId !== state.activePointerId) return;
+        state.isDrawing = false;
+
+        try {
+          els.previewCanvas.releasePointerCapture(evt.pointerId);
+        } catch (_) {}
+
+        if (state.dragStart && state.dragCurrent) {
+          const x = Math.min(state.dragStart.x, state.dragCurrent.x);
+          const y = Math.min(state.dragStart.y, state.dragCurrent.y);
+          const w = Math.abs(state.dragCurrent.x - state.dragStart.x);
+          const h = Math.abs(state.dragCurrent.y - state.dragStart.y);
+
+          if (w > 6 && h > 6) {
+            state.censors.push({
+              x,
+              y,
+              w,
+              h,
+              mode: state.censorMode,
+              intensity: state.censorIntensity,
+            });
+            updateCensorButtonsUI();
+          }
+        }
+
+        state.activePointerId = null;
+        state.dragStart = null;
+        state.dragCurrent = null;
+        renderPreview();
+      }
+
+      function updateCensorButtonsUI() {
+        const count = state.censors.length;
+        els.censorCountBadge.textContent = `${count} ${count === 1 ? 'zona' : 'zonas'}`;
+        els.btnUndoCensor.disabled = count === 0;
+        els.btnClearCensors.disabled = count === 0;
+      }
+
+      function undoLastCensor() {
+        if (state.censors.length === 0) return;
+        state.censors.pop();
+        updateCensorButtonsUI();
+        renderPreview();
+      }
+
+      /* ------------------------------------------------------------------
+       * 9. EXPORTACIÓN HD (2X) Y COPIA AL PORTAPAPELES
+       * ------------------------------------------------------------------ */
+      function buildHDCanvas() {
+        const exportCanvas = document.createElement('canvas');
+        computeComposition(exportCanvas, 2, false);
+        return exportCanvas;
+      }
+
+      function downloadPNG() {
+        if (!state.img) return;
+        try {
+          const hdCanvas = buildHDCanvas();
+          const link = document.createElement('a');
+          link.download = `chatlimpio-${Date.now()}.png`;
+          link.href = hdCanvas.toDataURL('image/png', 1.0);
+          link.click();
+          showToast(`PNG HD descargado (${hdCanvas.width} × ${hdCanvas.height} px).`, 'success');
+        } catch (err) {
+          console.error('Error al descargar PNG:', err);
+          showToast('No se pudo exportar la imagen.', 'error');
+        }
+      }
+
+      async function copyPNGToClipboard() {
+        if (!state.img) return;
+        try {
+          if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            showToast('Tu navegador no admite copiar imágenes directo. Usa "Descargar PNG (HD)".', 'info');
+            return;
+          }
+          const hdCanvas = buildHDCanvas();
+          const blob = await new Promise((resolve) => hdCanvas.toBlob(resolve, 'image/png', 1.0));
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('¡Imagen HD copiada al portapapeles!', 'success');
+        } catch (err) {
+          console.warn('No se pudo copiar la imagen:', err);
+          showToast('No se pudo copiar en esta ventana. Usa "Descargar PNG (HD)".', 'info');
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 10. EVENT LISTENERS Y ATAJOS (CTRL+V, CTRL+Z)
+       * ------------------------------------------------------------------ */
+      els.dropZone.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        els.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.add('border-forest', 'bg-forest/5');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        els.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.remove('border-forest', 'bg-forest/5');
+        });
+      });
+      els.dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      // Pegado real con Ctrl+V desde el portapapeles en cualquier momento
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const file = items[i].getAsFile();
+            if (file) {
+              e.preventDefault();
+              handleFileUpload(file);
+              break;
+            }
+          }
+        }
+      });
+
+      // Atajo Ctrl+Z / Cmd+Z para deshacer última censura
+      window.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          if (state.censors.length > 0) {
+            e.preventDefault();
+            undoLastCensor();
+          }
+        }
+      });
+
+      els.btnDemoChat.addEventListener('click', generateDemoWhatsAppImage);
+
+      els.btnChangeImage.addEventListener('click', () => {
+        els.fileInput.value = '';
+        state.img = null;
+        state.censors = [];
+        els.editorView.classList.add('hidden');
+        els.uploadView.classList.remove('hidden');
+        els.headerBtnCopy.disabled = true;
+        els.headerBtnDownload.disabled = true;
+      });
+
+      // Pointer Events en el Canvas
+      els.previewCanvas.addEventListener('pointerdown', onPointerDown);
+      els.previewCanvas.addEventListener('pointermove', onPointerMove);
+      els.previewCanvas.addEventListener('pointerup', onPointerUp);
+      els.previewCanvas.addEventListener('pointercancel', onPointerUp);
+
+      // Modos de censura
+      els.censorModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.censorMode = btn.dataset.censorMode;
+          els.censorModeBtns.forEach((b) => {
+            const active = b.dataset.censorMode === state.censorMode;
+            b.className = active
+              ? 'censor-mode-btn py-2 px-2 rounded-xl text-xs font-semibold border border-forest bg-forest text-white transition'
+              : 'censor-mode-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition';
+          });
+          // Ocultar intensidad si es tachado sólido
+          els.intensityControlWrap.classList.toggle('opacity-40', state.censorMode === 'solid');
+          els.sliderIntensity.disabled = state.censorMode === 'solid';
+        });
+      });
+
+      els.sliderIntensity.addEventListener('input', (e) => {
+        state.censorIntensity = Number(e.target.value);
+        els.valIntensity.textContent = `${state.censorIntensity}%`;
+      });
+
+      els.btnUndoCensor.addEventListener('click', undoLastCensor);
+      els.btnClearCensors.addEventListener('click', () => {
+        state.censors = [];
+        updateCensorButtonsUI();
+        renderPreview();
+      });
+
+      // Formato de salida
+      els.ratioBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.ratio = btn.dataset.ratio;
+          els.ratioBtns.forEach((b) => {
+            const active = b.dataset.ratio === state.ratio;
+            b.className = active
+              ? 'ratio-btn py-2 px-2 rounded-xl text-xs font-semibold border border-forest bg-forest text-white transition'
+              : 'ratio-btn py-2 px-2 rounded-xl text-xs font-semibold border border-line bg-paper/70 text-ink hover:border-ink/40 transition';
+          });
+          renderPreview();
+        });
+      });
+
+      // Fondos editoriales
+      els.bgSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.bgMode = 'preset';
+          state.bgPreset = btn.dataset.bg;
+          els.bgSwatches.forEach((b) => b.classList.remove('ring-2', 'ring-forest', 'ring-offset-2', 'ring-offset-white'));
+          btn.classList.add('ring-2', 'ring-forest', 'ring-offset-2', 'ring-offset-white');
+          renderPreview();
+        });
+      });
+
+      els.inputCustomBg.addEventListener('input', (e) => {
+        state.bgMode = 'custom';
+        state.bgCustomColor = e.target.value;
+        els.bgSwatches.forEach((b) => b.classList.remove('ring-2', 'ring-forest', 'ring-offset-2', 'ring-offset-white'));
+        renderPreview();
+      });
+
+      // Composición y textos
+      els.sliderPadding.addEventListener('input', (e) => {
+        state.padding = Number(e.target.value);
+        els.valPadding.textContent = `${state.padding} px`;
+        renderPreview();
+      });
+
+      els.sliderRadius.addEventListener('input', (e) => {
+        state.radius = Number(e.target.value);
+        els.valRadius.textContent = `${state.radius} px`;
+        renderPreview();
+      });
+
+      els.toggleShadow.addEventListener('change', (e) => {
+        state.shadow = e.target.checked;
+        renderPreview();
+      });
+
+      els.inputHeaderText.addEventListener('input', (e) => {
+        state.headerText = e.target.value;
+        renderPreview();
+      });
+
+      els.inputWatermarkText.addEventListener('input', (e) => {
+        state.watermarkText = e.target.value;
+        renderPreview();
+      });
+
+      // Exportación
+      els.btnDownloadPng.addEventListener('click', downloadPNG);
+      els.headerBtnDownload.addEventListener('click', downloadPNG);
+      els.btnCopyPng.addEventListener('click', copyPNGToClipboard);
+      els.headerBtnCopy.addEventListener('click', copyPNGToClipboard);
+    })();
+  </script>
+</body>
+</html>
